@@ -35,7 +35,7 @@
     <td width="50%">
       <b>Copilot Studio</b><br/>
       <sub>Paste a job description and generate a tailored, format-preserved resume.</sub><br/><br/>
-      <imga src="assets/screenshots/copilot-studio.png" alt="JobCopilot Copilot Studio" width="100%" />
+      <img src="assets/screenshots/copilot-studio.png" alt="JobCopilot Copilot Studio" width="100%" />
     </td>
   </tr>
   <tr>
