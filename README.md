@@ -168,6 +168,37 @@ Add the following repository secrets under **GitHub Repo → Settings → Secret
 
 ---
 
+## 📡 API Reference
+
+All endpoints are prefixed with `/api`. The server runs on `http://localhost:5001` by default in development.
+
+### Resumes
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/resumes` | Returns all stored master resumes |
+| `POST` | `/api/resumes` | Saves a new resume (or updates an existing one) |
+| `DELETE` | `/api/resumes/:id` | Deletes a resume by ID |
+
+### Applications
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/applications` | Returns all tracked job applications |
+| `POST` | `/api/applications` | Saves a new application entry |
+| `DELETE` | `/api/applications/:id` | Deletes an application by ID |
+
+### Copilot Pipeline
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/copilot/parse` | Parses raw resume text and a job description into structured data |
+| `POST` | `/api/copilot/match` | Runs ATS keyword matching between a parsed resume and job description |
+| `POST` | `/api/copilot/generate` | Generates tailored resume content, cover letter, and recruiter messages via the AI layer |
+| `POST` | `/api/copilot/rewrite-bullet` | Rewrites a single resume bullet point to target a specific keyword |
+
+> ⚠️ **Note**: `/api/copilot/generate` currently accepts an `apiKey` in the request body. This is intended for local/single-user deployments only — for any multi-user or public-facing deployment, move API key handling to server-side environment variables instead.
+
 ## 📄 License
 
 Distributed under the **MIT License**. See `LICENSE` for details.
