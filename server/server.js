@@ -1,12 +1,23 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { initDb } from './db/db.js';
+import { requireAuth, optionalAuth } from './middleware/auth.js';
+import { registerUser, loginUser, getUserById } from './services/authService.js';
 import { parseResume, parseJobDescription } from './services/parserService.js';
 import { analyzeMatch } from './services/matchingService.js';
 import { generateCopilotAssets, aiRewriteSingleBullet } from './services/aiService.js';
-import { getResumes, saveResume, deleteResume, getApplications, saveApplication, deleteApplication } from './services/storageService.js';
+import {
+  getResumesForUser,
+  saveResumeForUser,
+  deleteResumeForUser,
+  getApplicationsForUser,
+  saveApplicationForUser,
+  deleteApplicationForUser
+} from './services/storageService.js';
 
 dotenv.config();
 
@@ -17,40 +28,136 @@ const app = express();
 const PORT = process.env.PORT || 5001;
 const HOST = process.env.HOST || '0.0.0.0';
 
-app.use(cors());
+// Initialize PostgreSQL Database schema & seed default data
+initDb();
+
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
+app.use(cookieParser());
 app.use(express.json({ limit: '10mb' }));
 
-// Resumes endpoints
-app.get('/api/resumes', (req, res) => {
-  res.json(getResumes());
+// ----------------------------------------------------
+// AUTHENTICATION ENDPOINTS (PostgreSQL + JWT + Cookies)
+// ----------------------------------------------------
+
+app.post('/api/auth/register', async (req, res, next) => {
+  try {
+    const { email, password, fullName } = req.body || {};
+    const { user, token } = await registerUser({ email, password, fullName });
+    
+    // Set HTTP-only cookie
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000 // 30 days
+    });
+
+    res.json({ user, token });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
-app.post('/api/resumes', (req, res) => {
-  const saved = saveResume(req.body);
-  res.json(saved);
+app.post('/api/auth/login', async (req, res, next) => {
+  try {
+    const { email, password } = req.body || {};
+    const { user, token } = await loginUser({ email, password });
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 30 * 24 * 60 * 60 * 1000
+    });
+
+    res.json({ user, token });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
-app.delete('/api/resumes/:id', (req, res) => {
-  deleteResume(req.params.id);
-  res.json({ success: true });
+app.post('/api/auth/logout', (req, res) => {
+  res.clearCookie('token');
+  res.json({ success: true, message: 'Logged out successfully.' });
 });
 
-// Applications tracking endpoints
-app.get('/api/applications', (req, res) => {
-  res.json(getApplications());
+app.get('/api/auth/me', requireAuth, async (req, res) => {
+  try {
+    const user = await getUserById(req.user.id);
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+    res.json({ user });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-app.post('/api/applications', (req, res) => {
-  const saved = saveApplication(req.body);
-  res.json(saved);
+// ----------------------------------------------------
+// USER-SCOPED RESUMES ENDPOINTS (PostgreSQL)
+// ----------------------------------------------------
+
+app.get('/api/resumes', requireAuth, async (req, res, next) => {
+  try {
+    const resumes = await getResumesForUser(req.user.id);
+    res.json(resumes);
+  } catch (err) {
+    next(err);
+  }
 });
 
-app.delete('/api/applications/:id', (req, res) => {
-  deleteApplication(req.params.id);
-  res.json({ success: true });
+app.post('/api/resumes', requireAuth, async (req, res, next) => {
+  try {
+    const saved = await saveResumeForUser(req.user.id, req.body);
+    res.json(saved);
+  } catch (err) {
+    next(err);
+  }
 });
 
-// Copilot Pipeline Endpoints
+app.delete('/api/resumes/:id', requireAuth, async (req, res, next) => {
+  try {
+    await deleteResumeForUser(req.user.id, req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ----------------------------------------------------
+// USER-SCOPED APPLICATIONS ENDPOINTS (PostgreSQL)
+// ----------------------------------------------------
+
+app.get('/api/applications', requireAuth, async (req, res, next) => {
+  try {
+    const applications = await getApplicationsForUser(req.user.id);
+    res.json(applications);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/applications', requireAuth, async (req, res, next) => {
+  try {
+    const saved = await saveApplicationForUser(req.user.id, req.body);
+    res.json(saved);
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete('/api/applications/:id', requireAuth, async (req, res, next) => {
+  try {
+    await deleteApplicationForUser(req.user.id, req.params.id);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ----------------------------------------------------
+// COPILOT PIPELINE ENDPOINTS
+// ----------------------------------------------------
+
 app.post('/api/copilot/parse', (req, res, next) => {
   try {
     const { resumeText = '', jobText = '', companyName = 'Target Company', jobTitle = 'Software Engineer' } = req.body || {};
@@ -111,6 +218,3 @@ app.use((err, req, res, next) => {
 app.listen(PORT, HOST, () => {
   console.log(`AI Job Application Copilot Server running on http://${HOST}:${PORT}`);
 });
-
-
-

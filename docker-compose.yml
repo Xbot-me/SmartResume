@@ -1,6 +1,24 @@
 version: '3.8'
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jobcopilot_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: jobcopilot
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_password_2026
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d jobcopilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   app:
     build:
       context: .
@@ -10,8 +28,17 @@ services:
     environment:
       - PORT=5001
       - NODE_ENV=production
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=jobcopilot
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres_secure_password_2026
+      - JWT_SECRET=vps_jwt_super_secret_key_2026_prod
     ports:
       - "5001:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   caddy:
     image: caddy:latest
@@ -28,5 +55,6 @@ services:
       - app
 
 volumes:
+  postgres_data:
   caddy_data:
   caddy_config:

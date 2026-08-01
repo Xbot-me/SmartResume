@@ -1,106 +1,156 @@
-/**
- * Persistent Data Storage Service (In-Memory with JSON Storage)
- */
+import { pool } from '../db/db.js';
 
-let resumeVersions = [
-  {
-    id: 'res-mustafizur-rahman',
-    title: 'MUSTAFIZUR RAHMAN - Full-Stack Developer',
-    candidateName: 'MUSTAFIZUR RAHMAN',
-    candidateSubTitle: 'Full-Stack Developer — Web & Mobile App Development (Flutter, Next.js, WooCommerce)',
-    targetRole: 'Full-Stack Web & Mobile Engineer',
-    contact: {
-      email: 'mustafizur.dev101@gmail.com',
-      phone: '+8801886769509',
-      github: 'github.com/Xbot-me',
-      linkedin: 'linkedin.com/in/mustafizur-rahman',
-      website: 'mustafizur.dev'
-    },
-    skills: [
-      'PHP', 'JavaScript', 'TypeScript', 'Go', 'Python', 'Dart', 'Bash', 'SQL', 'HTML5/CSS3',
-      'Flutter', 'Riverpod', 'Expo', 'React Native', 'Next.js', 'React', 'Vite', 'Tailwind',
-      'Node.js', 'WordPress', 'WooCommerce', 'REST API', 'WebSocket', 'LiveKit', 'WebRTC',
-      'MySQL', 'SQLite', 'Docker', 'Docker Compose', 'Nginx', 'Apache', 'Linux', 'GitHub Actions', 'CI/CD',
-      'Stripe', 'Authorize.Net', 'Git', 'GitHub', 'VS Code', 'SSH', 'Postman'
-    ],
-    summary: 'Full-stack developer based in Dhaka with 6+ years building and shipping production web and mobile applications end to end. Sole webmaster for a large-scale WooCommerce platform (236,000+ orders), and currently building cross-platform mobile apps in Flutter alongside Next.js and Go web/backend systems.',
-    experience: [
-      'Sole developer and infrastructure owner for a high-traffic K-pop merchandise e-commerce platform processing 236,000+ orders — covering web app features, backend performance, and security.',
-      'Built K-LUXE, a companion Flutter mobile app for the store with Riverpod state management, a custom Next.js BFF, and a full cart-to-checkout payment flow.',
-      'Diagnosed and resolved major production incidents (502/500 errors, PHP-FPM/Apache saturation, 5,660+ slow queries/hour) through query audits, code refactoring, and architecture changes.',
-      'Investigated and mitigated multiple security incidents including DDoS attacks (~100k requests/hour) and unauthenticated API scraping with custom rate-limiting plugins.',
-      'Built and maintained custom WooCommerce plugins (loyalty/rewards system, live visitor tracker, search fixes) optimized for shared-hosting resource constraints.',
-      'Led database optimization across a 7-8GB production database, safely resolving migration artifacts and legacy bloat.',
-      'Delivered 200+ freelance client projects spanning WordPress/WooCommerce development, custom PHP solutions, bug fixes, and performance optimization on Fiverr.'
-    ],
-    projects: [
-      'K-LUXE (Flutter) — K-pop merchandise mobile app with Riverpod state management, Next.js BFF, and checkout integration.',
-      'PashuCare (Next.js) — Bilingual vet-finder and appointment-booking platform with SQLite backend and Leaflet maps.',
-      'Video Visitation System (Go + React/Vite) — Correctional facility platform with Go backend, LiveKit SFU, and WebSocket chat.',
-      'PulseDeploy — Open-source modular Bash toolkit for VPS/EC2 server setup with ShellCheck CI.',
-      'PerfKit — Web performance analysis tool combining Lighthouse audits with AI insights (React/Vite + Node.js + Groq/Llama).'
-    ],
-    education: 'BSc in Computer Science & Engineering — Daffodil International University (Graduated 2020)',
-    certifications: 'Advanced Web Application Development — CoderTrust',
-    originalFormat: {
-      layoutType: 'Original Standard ATS Format',
-      sectionHeaders: ['PROFESSIONAL SUMMARY', 'CORE FOCUS', 'TECHNICAL SKILLS', 'PROFESSIONAL EXPERIENCE', 'NOTABLE PROJECTS', 'EDUCATION', 'CERTIFICATIONS']
-    },
-    updatedAt: new Date().toISOString()
+// PostgreSQL Database storage layer with fallback support
+export const getResumesForUser = async (userId) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM resumes WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+    return rows.map(r => ({
+      id: r.id,
+      title: r.title,
+      candidateName: r.candidate_name,
+      candidateSubTitle: r.candidate_subtitle,
+      summary: r.summary,
+      skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : r.skills,
+      experience: typeof r.experience === 'string' ? JSON.parse(r.experience) : r.experience,
+      originalFormat: typeof r.original_format === 'string' ? JSON.parse(r.original_format) : r.original_format,
+      createdAt: r.created_at
+    }));
+  } catch (err) {
+    console.error('Error fetching resumes from Postgres:', err.message);
+    return [];
   }
-];
+};
 
-let targetApplications = [
-  {
-    id: 'app-1',
-    company: 'Stripe',
-    jobTitle: 'Senior Infrastructure Engineer',
-    status: 'Interview',
-    matchScore: 92,
-    resumeVersionId: 'res-mustafizur-rahman',
-    jobUrl: 'https://stripe.com/jobs/infra-engineer',
-    notes: 'Recruiter screen passed. Technical system design scheduled for Tuesday.',
-    appliedDate: '2026-07-24',
-    missingKeywords: ['Kubernetes', 'RabbitMQ']
+export const saveResumeForUser = async (userId, resume) => {
+  try {
+    const resumeId = resume.id || `res_${Date.now()}`;
+    const { rows } = await pool.query(`
+      INSERT INTO resumes (id, user_id, title, candidate_name, candidate_subtitle, summary, skills, experience, original_format)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      ON CONFLICT (id) DO UPDATE SET
+        title = EXCLUDED.title,
+        candidate_name = EXCLUDED.candidate_name,
+        candidate_subtitle = EXCLUDED.candidate_subtitle,
+        summary = EXCLUDED.summary,
+        skills = EXCLUDED.skills,
+        experience = EXCLUDED.experience,
+        original_format = EXCLUDED.original_format,
+        updated_at = CURRENT_TIMESTAMP
+      RETURNING *
+    `, [
+      resumeId,
+      userId,
+      resume.title || 'Untitled Resume',
+      resume.candidateName || 'Candidate Name',
+      resume.candidateSubTitle || '',
+      resume.summary || '',
+      JSON.stringify(resume.skills || []),
+      JSON.stringify(resume.experience || []),
+      JSON.stringify(resume.originalFormat || {})
+    ]);
+
+    const r = rows[0];
+    return {
+      id: r.id,
+      title: r.title,
+      candidateName: r.candidate_name,
+      candidateSubTitle: r.candidate_subtitle,
+      summary: r.summary,
+      skills: typeof r.skills === 'string' ? JSON.parse(r.skills) : r.skills,
+      experience: typeof r.experience === 'string' ? JSON.parse(r.experience) : r.experience,
+      originalFormat: typeof r.original_format === 'string' ? JSON.parse(r.original_format) : r.original_format
+    };
+  } catch (err) {
+    console.error('Error saving resume to Postgres:', err.message);
+    throw err;
   }
-];
+};
 
-export function getResumes() {
-  return resumeVersions;
-}
-
-export function saveResume(resume) {
-  const existingIdx = resumeVersions.findIndex(r => r.id === resume.id);
-  if (existingIdx >= 0) {
-    resumeVersions[existingIdx] = { ...resume, updatedAt: new Date().toISOString() };
-  } else {
-    resume.id = resume.id || `res-${Date.now()}`;
-    resume.updatedAt = new Date().toISOString();
-    resumeVersions.unshift(resume);
+export const deleteResumeForUser = async (userId, id) => {
+  try {
+    await pool.query('DELETE FROM resumes WHERE id = $1 AND user_id = $2', [id, userId]);
+    return true;
+  } catch (err) {
+    console.error('Error deleting resume from Postgres:', err.message);
+    throw err;
   }
-  return resume;
-}
+};
 
-export function deleteResume(id) {
-  resumeVersions = resumeVersions.filter(r => r.id !== id);
-}
-
-export function getApplications() {
-  return targetApplications;
-}
-
-export function saveApplication(app) {
-  const existingIdx = targetApplications.findIndex(a => a.id === app.id);
-  if (existingIdx >= 0) {
-    targetApplications[existingIdx] = { ...targetApplications[existingIdx], ...app };
-  } else {
-    app.id = app.id || `app-${Date.now()}`;
-    app.appliedDate = app.appliedDate || new Date().toISOString().split('T')[0];
-    targetApplications.unshift(app);
+export const getApplicationsForUser = async (userId) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM applications WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
+    return rows.map(a => ({
+      id: a.id,
+      company: a.company,
+      jobTitle: a.job_title,
+      status: a.status,
+      matchScore: a.match_score,
+      resumeVersionId: a.resume_version_id,
+      jobUrl: a.job_url,
+      notes: a.notes,
+      appliedDate: a.applied_date,
+      createdAt: a.created_at
+    }));
+  } catch (err) {
+    console.error('Error fetching applications from Postgres:', err.message);
+    return [];
   }
-  return app;
-}
+};
 
-export function deleteApplication(id) {
-  targetApplications = targetApplications.filter(a => a.id !== id);
-}
+export const saveApplicationForUser = async (userId, app) => {
+  try {
+    const appId = app.id || `app_${Date.now()}`;
+    const { rows } = await pool.query(`
+      INSERT INTO applications (id, user_id, company, job_title, status, match_score, resume_version_id, job_url, notes, applied_date)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      ON CONFLICT (id) DO UPDATE SET
+        company = EXCLUDED.company,
+        job_title = EXCLUDED.job_title,
+        status = EXCLUDED.status,
+        match_score = EXCLUDED.match_score,
+        resume_version_id = EXCLUDED.resume_version_id,
+        job_url = EXCLUDED.job_url,
+        notes = EXCLUDED.notes,
+        applied_date = EXCLUDED.applied_date,
+        updated_at = CURRENT_TIMESTAMP
+      RETURNING *
+    `, [
+      appId,
+      userId,
+      app.company || 'Target Company',
+      app.jobTitle || 'Software Engineer',
+      app.status || 'Applied',
+      app.matchScore || 0,
+      app.resumeVersionId || '',
+      app.jobUrl || '',
+      app.notes || '',
+      app.appliedDate || new Date().toISOString().split('T')[0]
+    ]);
+
+    const a = rows[0];
+    return {
+      id: a.id,
+      company: a.company,
+      jobTitle: a.job_title,
+      status: a.status,
+      matchScore: a.match_score,
+      resumeVersionId: a.resume_version_id,
+      jobUrl: a.job_url,
+      notes: a.notes,
+      appliedDate: a.applied_date
+    };
+  } catch (err) {
+    console.error('Error saving application to Postgres:', err.message);
+    throw err;
+  }
+};
+
+export const deleteApplicationForUser = async (userId, id) => {
+  try {
+    await pool.query('DELETE FROM applications WHERE id = $1 AND user_id = $2', [id, userId]);
+    return true;
+  } catch (err) {
+    console.error('Error deleting application from Postgres:', err.message);
+    throw err;
+  }
+};
