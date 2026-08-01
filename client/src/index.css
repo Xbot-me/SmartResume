@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-app: #0f1115;
+    --bg-card: #161920;
+    --bg-card-hover: #1c2029;
+    --border-subtle: #242832;
+    --border-strong: #333846;
+    
+    --accent-sage: #587b5a;
+    --accent-sage-hover: #678b69;
+    --accent-sage-light: #8ea88f;
+    --accent-sage-bg: #182419;
+
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-tertiary: #64748b;
+  }
+
+  body {
+    @apply bg-[#0f1115] text-[#e2e8f0] font-sans min-h-screen overflow-x-hidden selection:bg-[#39533a] selection:text-white;
+  }
+}
+
+/* Custom Editorial Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0f1115;
+}
+::-webkit-scrollbar-thumb {
+  background: #242832;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #333846;
+}
+
+/* Print styling for PDF Generation */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-document, #printable-document * {
+    visibility: visible;
+  }
+  #printable-document {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+    color: black !important;
+  }
+}
+
+/* Editorial Minimal Card & Panel utilities - Linear / Notion Style */
+.editorial-panel {
+  background: #161920;
+  border: 1px solid #242832;
+}
+
+.editorial-card {
+  background: #161920;
+  border: 1px solid #242832;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.editorial-card:hover {
+  background: #1c2029;
+  border-color: #333846;
+}

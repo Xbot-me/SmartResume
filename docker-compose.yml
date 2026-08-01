@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jobcopilot_app
+    restart: always
+    environment:
+      - PORT=5001
+      - NODE_ENV=production
+    ports:
+      - "5001:5001"
+
+  caddy:
+    image: caddy:latest
+    container_name: jobcopilot_caddy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
