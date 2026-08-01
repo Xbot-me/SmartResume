@@ -11,6 +11,7 @@
 
 ## 📑 Table of Contents
 
+- [Screenshots](#-screenshots)
 - [Key Features](#-key-features)
 - [Architecture & Tech Stack](#-architecture--tech-stack)
 - [UI & Editorial Design System](#-ui--editorial-design-system)
@@ -19,6 +20,43 @@
 - [Automated GitHub Actions CI/CD](#-automated-github-actions-cicd)
 - [API Reference](#-api-reference)
 - [License & Citation](#-license--citation)
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <b>Dashboard</b><br/>
+      <sub>Application pipeline overview, ATS match score, and master resumes at a glance.</sub><br/><br/>
+      <img src="assets/screenshots/dashboard.png" alt="JobCopilot Dashboard" width="100%" />
+    </td>
+    <td width="50%">
+      <b>Copilot Studio</b><br/>
+      <sub>Paste a job description and generate a tailored, format-preserved resume.</sub><br/><br/>
+      <imga src="assets/screenshots/copilot-studio.png" alt="JobCopilot Copilot Studio" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <b>Resume Version Hub</b><br/>
+      <sub>Upload and manage multiple master resumes with parsed skill tags.</sub><br/><br/>
+      <img src="assets/screenshots/resume-hub.png" alt="JobCopilot Resume Version Hub" width="100%" />
+    </td>
+    <td width="50%">
+      <b>Application Tracker</b><br/>
+      <sub>Kanban board tracking applications from Saved through Offer/Rejected.</sub><br/><br/>
+      <img src="assets/screenshots/application-tracker.png" alt="JobCopilot Application Tracker" width="100%" />
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <b>Analytics</b><br/>
+  <sub>Interview conversion rates and top-performing resume versions.</sub><br/><br/>
+  <img src="assets/screenshots/analytics.png" alt="JobCopilot Analytics" width="70%" />
+</p>
 
 ---
 
