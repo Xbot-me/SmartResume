@@ -11,7 +11,7 @@ let resumeVersions = [
     targetRole: 'Full-Stack Web & Mobile Engineer',
     contact: {
       email: 'mustafizur.dev101@gmail.com',
-      phone: '+8801886769509',
+      phone: '',
       github: 'github.com/Xbot-me',
       linkedin: 'linkedin.com/in/mustafizur-rahman',
       website: 'mustafizur.dev'

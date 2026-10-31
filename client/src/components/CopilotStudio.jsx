@@ -362,7 +362,7 @@ Requirements:
                   </p>
                   <p className="text-xs text-slate-600 flex flex-wrap gap-2 pt-1">
                     <span>Dhaka, Bangladesh</span> • 
-                    <span>+8801886769509</span> • 
+                    {selectedResume?.contact?.phone && <><span>{selectedResume.contact.phone}</span> • </>}
                     <span className="text-slate-800 font-medium">mustafizur.dev101@gmail.com</span> • 
                     <span className="text-slate-800 font-medium">mustafizur.dev</span> • 
                     <span>github.com/Xbot-me</span>

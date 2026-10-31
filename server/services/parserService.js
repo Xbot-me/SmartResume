@@ -75,7 +75,7 @@ export function parseResume(rawText, originalFileName = 'MUSTAFIZUR_RAHMAN_Resum
     candidateSubTitle,
     contact: {
       email: emailMatch ? emailMatch[0] : 'mustafizur.dev101@gmail.com',
-      phone: phoneMatch ? phoneMatch[0] : '+8801886769509',
+      phone: phoneMatch ? phoneMatch[0] : '',
       github: githubMatch ? githubMatch[0] : 'github.com/Xbot-me',
       linkedin: linkedinMatch ? linkedinMatch[0] : 'linkedin.com/in/mustafizur-rahman',
       website: websiteMatch ? websiteMatch[0] : 'mustafizur.dev'
